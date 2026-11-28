@@ -1,0 +1,16 @@
+{
+  "name": "XRE 300 Cockpit",
+  "short_name": "XRE Cockpit",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3721/3721619.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,3370 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="rally-dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>XRE 300 Cockpit — Uso Diario San Pedro y Ruta Pelotas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    /* ==========================================================================
+       1. VARIABLES DE DISEÑO HUD (RALLY DARK / SOL DIRECTO HIGH-CONTRAST)
+       ========================================================================== */
+    :root,
+    [data-theme="rally-dark"] {
+      --bg-app: #0b0f14;
+      --bg-panel: #131a22;
+      --bg-panel-elevated: #1a232e;
+      --bg-input: #222d3b;
+      --border-panel: #2b3849;
+      --border-strong: #3e5068;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-amber: #f59e0b;
+      --accent-amber-bg: rgba(245, 158, 11, 0.18);
+      --accent-cyan: #38bdf8;
+      --accent-cyan-bg: rgba(56, 189, 248, 0.16);
+      --accent-emerald: #10b981;
+      --accent-emerald-bg: rgba(16, 185, 129, 0.16);
+      --accent-red: #ef4444;
+      --accent-red-bg: rgba(239, 68, 68, 0.2);
+
+      --btn-primary-bg: #0284c7;
+      --btn-primary-text: #ffffff;
+      --btn-fuel-bg: #ef4444;
+      --btn-fuel-text: #ffffff;
+      --btn-glove-bg: #1a232e;
+      --btn-glove-text: #f8fafc;
+
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.5);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="sunlight"] {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-panel-elevated: #f1f5f9;
+      --bg-input: #e2e8f0;
+      --border-panel: #0f172a;
+      --border-strong: #0f172a;
+
+      --text-primary: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #334155;
+
+      --accent-amber: #b45309;
+      --accent-amber-bg: #fef3c7;
+      --accent-cyan: #0369a1;
+      --accent-cyan-bg: #e0f2fe;
+      --accent-emerald: #047857;
+      --accent-emerald-bg: #d1fae5;
+      --accent-red: #b91c1c;
+      --accent-red-bg: #fee2e2;
+
+      --btn-primary-bg: #0f172a;
+      --btn-primary-text: #ffffff;
+      --btn-fuel-bg: #b91c1c;
+      --btn-fuel-text: #ffffff;
+      --btn-glove-bg: #ffffff;
+      --btn-glove-text: #0f172a;
+
+      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* ==========================================================================
+       2. RESET Y LAYOUT MOBILE-FIRST
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.35;
+      padding-bottom: 84px; /* Espacio reservado para barra inferior Modo Guantes */
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .cockpit-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-panel);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .micro-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       3. CABECERA Y SELECTOR DUAL DE MODO OPERATIVO
+       ========================================================================== */
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .honda-badge {
+      background: var(--accent-red);
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 900;
+    }
+
+    .gps-badge {
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-emerald-bg);
+      color: var(--accent-emerald);
+      border: 1px solid var(--accent-emerald);
+    }
+
+    .gps-badge.warn {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .op-mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .op-mode-btn {
+      min-height: 48px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 900;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .op-mode-btn.active {
+      background: var(--accent-emerald);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .op-mode-btn.active.pelotas-mode {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    .source-switch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .source-btn {
+      min-height: 42px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 900;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .source-btn.active {
+      background: var(--accent-cyan);
+      color: #0b0f14;
+    }
+
+    /* ==========================================================================
+       4. PANEL DE SIMULACIÓN (VISIBLE EN MODO SIMULACIÓN)
+       ========================================================================== */
+    .sim-panel {
+      border-color: var(--accent-cyan);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-panel.hidden {
+      display: none;
+    }
+
+    .sim-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sim-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .hud-sm-btn {
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .hud-sm-btn.primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+    }
+
+    .hud-sm-btn.active {
+      background: var(--accent-cyan-bg);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .sim-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-panel);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 3px solid var(--bg-panel);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       5. MÓDULO 2: VELOCÍMETRO HUD + ODÓMETRO TOTAL EDITABLE + TRIPS
+       ========================================================================== */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 10px;
+    }
+
+    .speedo-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .speedo-meta {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .speed-big {
+      font-family: var(--font-mono);
+      font-size: 4.4rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      margin: 6px 0 2px;
+    }
+
+    .speed-unit {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      letter-spacing: 0.14em;
+    }
+
+    .route-strip {
+      width: 100%;
+      margin-top: 8px;
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .route-strip-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent-cyan);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .odo-trips-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .odo-header-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .odo-total-val {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .trips-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .trip-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .trip-title {
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .trip-value {
+      font-family: var(--font-mono);
+      font-size: 1.32rem;
+      font-weight: 900;
+    }
+
+    .trip-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .trip-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       6. MÓDULO 3: TANQUE HONDA XRE 300 (13.8 L / 3.9 L RESERVA)
+       ========================================================================== */
+    .panel-head-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .reserve-banner {
+      background: var(--accent-red);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      text-align: center;
+      margin-bottom: 10px;
+      display: none;
+      animation: pulseWarn 1.1s infinite alternate;
+    }
+
+    .reserve-banner.visible {
+      display: block;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 1; }
+      to { opacity: 0.78; }
+    }
+
+    .segments-bar {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .seg-block {
+      height: 22px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-panel);
+      transition: background-color 0.2s ease;
+    }
+
+    .seg-block.ok {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+
+    .seg-block.warn {
+      background: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .seg-block.crit {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+    }
+
+    .fuel-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .fuel-kpi-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .fuel-kpi-num {
+      font-family: var(--font-mono);
+      font-size: 1.18rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       7. MÓDULO 5: CLIMA, FLECHA DE VIENTO CRUZADO Y RADAR LLUVIA +50 / +100 KM
+       ========================================================================== */
+    .weather-two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+    }
+
+    .wind-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .wind-svg {
+      width: 74px;
+      height: 74px;
+      flex-shrink: 0;
+    }
+
+    .wind-details {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .temp-num {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .wind-pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-cyan-bg);
+      color: var(--accent-cyan);
+    }
+
+    .wind-pill.strong {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border: 1px solid var(--accent-amber);
+    }
+
+    .rain-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rain-status {
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--accent-emerald-bg);
+      color: var(--accent-emerald);
+      border: 1px solid var(--accent-emerald);
+    }
+
+    .rain-status.alert {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .rain-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .rain-cell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    /* ==========================================================================
+       8. MÓDULO 4: RADAR DE PRÓXIMAS ESTACIONES, CRUCES, PEAJES Y PRF
+       ========================================================================== */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .filter-chip {
+      min-height: 46px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-panel-elevated);
+      color: var(--text-secondary);
+      font-weight: 900;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .filter-chip.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+    }
+
+    .prox-alert {
+      background: var(--accent-amber-bg);
+      border: 2px solid var(--accent-amber);
+      color: var(--accent-amber);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 900;
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .prox-alert.visible {
+      display: block;
+    }
+
+    .poi-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .poi-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-panel);
+      border-left: 6px solid var(--accent-cyan);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .poi-card.type-fuel {
+      border-left-color: var(--accent-emerald);
+    }
+
+    .poi-card.type-junction {
+      border-left-color: var(--accent-cyan);
+    }
+
+    .poi-card.type-prf,
+    .poi-card.type-toll {
+      border-left-color: var(--accent-amber);
+    }
+
+    .poi-card.near {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-bg);
+    }
+
+    .poi-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .poi-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .poi-badge {
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      text-transform: uppercase;
+    }
+
+    .poi-name {
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+
+    .poi-note {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .poi-dist-col {
+      text-align: right;
+      flex-shrink: 0;
+      min-width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .bearing-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-panel);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+    }
+
+    .poi-km-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       9. MÓDULO 6: BARRA INFERIOR FIJA "MODO GUANTES" (5 BOTONES >= 54PX)
+       ========================================================================== */
+    .glove-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-panel);
+      border-top: 2px solid var(--border-strong);
+      padding: 6px 8px;
+      z-index: 900;
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .glove-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .glove-btn {
+      min-height: 58px;
+      border-radius: 11px;
+      border: 2px solid var(--border-panel);
+      background: var(--btn-glove-bg);
+      color: var(--btn-glove-text);
+      font-weight: 900;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      text-align: center;
+    }
+
+    .glove-btn .g-icon {
+      font-size: 1.18rem;
+      line-height: 1;
+    }
+
+    .glove-btn.fuel-btn {
+      background: var(--btn-fuel-bg);
+      color: var(--btn-fuel-text);
+      border-color: var(--btn-fuel-bg);
+    }
+
+    .glove-btn.active-toggle {
+      background: var(--accent-amber-bg);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .glove-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       10. MODALES (NAFTA, + PUNTO, EDITAR ODÓMETRO, DOCS OFFLINE, VISOR ZOOM)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-panel);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .close-modal-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      min-height: 52px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .preset-btn.full {
+      background: var(--accent-emerald-bg);
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+    }
+
+    .preset-btn.selected-type {
+      background: var(--accent-cyan-bg);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: 60px 1fr 60px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-btn {
+      min-height: 52px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 1.4rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .hud-input {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+      text-align: center;
+      padding: 6px 10px;
+    }
+
+    .curr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .curr-choice {
+      min-height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-panel-elevated);
+      color: var(--text-secondary);
+      font-weight: 900;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .curr-choice.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+    }
+
+    .primary-cta-btn {
+      width: 100%;
+      min-height: 56px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent-emerald);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    /* Documentos Offline IndexedDB */
+    .doc-card {
+      background: var(--bg-panel-elevated);
+      border: 2px solid var(--border-panel);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .doc-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-card-title {
+      font-weight: 900;
+      font-size: 0.92rem;
+    }
+
+    .doc-badge {
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+    }
+
+    .doc-badge.saved {
+      background: var(--accent-emerald-bg);
+      color: var(--accent-emerald);
+    }
+
+    .doc-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .doc-upload-lbl {
+      min-height: 46px;
+      border-radius: 10px;
+      border: 2px solid var(--border-panel);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .doc-open-btn {
+      min-height: 46px;
+      border-radius: 10px;
+      border: none;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      font-weight: 900;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .doc-open-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* Visor Fullscreen con Zoom */
+    .viewer-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+    }
+
+    .viewer-overlay.open {
+      display: flex;
+    }
+
+    .viewer-toolbar {
+      background: #131a22;
+      color: #ffffff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #2b3849;
+    }
+
+    .viewer-canvas {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .viewer-canvas img {
+      max-width: 100%;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+
+    .viewer-canvas iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 2px solid var(--accent-cyan);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      z-index: 1500;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      display: none;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    .toast-banner.show {
+      display: block;
+    }
+
+    /* ==========================================================================
+       11. RESPONSIVE MÓVIL
+       ========================================================================== */
+    @media (max-width: 720px) {
+      .telemetry-grid,
+      .weather-two-col,
+      .sim-sliders {
+        grid-template-columns: 1fr;
+      }
+
+      .speed-big {
+        font-size: 3.9rem;
+      }
+
+      .filter-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .glove-btn {
+        font-size: 0.62rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toastBanner" class="toast-banner" role="status"></div>
+
+  <div class="cockpit-container">
+    <!-- ======================================================================
+         MÓDULO 1: CABECERA CON SELECTOR DUAL (ZONA SAN PEDRO / VIAJE PELOTAS)
+         ====================================================================== -->
+    <header class="panel top-header">
+      <div class="brand-bar">
+        <div class="brand-left">
+          <span class="honda-badge">XRE 300</span>
+          <span>COCKPIT HUD</span>
+        </div>
+        <span id="gpsSignalBadge" class="gps-badge">🎮 SIMULACIÓN ACTIVA</span>
+      </div>
+
+      <div class="op-mode-grid" role="group" aria-label="Selector de modo operativo">
+        <button id="btnModeLocal" class="op-mode-btn active" type="button">
+          📍 ZONA SAN PEDRO / LIBRE
+        </button>
+        <button id="btnModePelotas" class="op-mode-btn" type="button">
+          🛣️ VIAJE PELOTAS (1.030 KM)
+        </button>
+      </div>
+
+      <div class="source-switch-grid" role="group" aria-label="Fuente de ubicación">
+        <button id="btnSourceSim" class="source-btn active" type="button">🎮 SIMULACIÓN</button>
+        <button id="btnSourceGps" class="source-btn" type="button">🛰️ GPS REAL</button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         PANEL DE SIMULACIÓN INTERACTIVA (VISIBLE EN MODO SIMULACIÓN)
+         ====================================================================== -->
+    <section id="simPanel" class="panel sim-panel" aria-label="Controles de simulación">
+      <div class="sim-top-row">
+        <span id="simTitleText" class="section-title" style="color: var(--accent-cyan);">
+          🎮 Circuito San Pedro y Región (86 km)
+        </span>
+        <div class="sim-controls-row">
+          <button id="btnSimPlayPause" class="hud-sm-btn primary" type="button">▶ INICIAR</button>
+          <button id="btnSimZero" class="hud-sm-btn" type="button">↺ KM 0</button>
+          <button class="hud-sm-btn mult-btn active" data-mult="1" type="button">1x</button>
+          <button class="hud-sm-btn mult-btn" data-mult="25" type="button">25x</button>
+          <button class="hud-sm-btn mult-btn" data-mult="100" type="button">100x</button>
+        </div>
+      </div>
+
+      <div class="sim-sliders">
+        <div class="slider-item">
+          <div class="slider-head">
+            <span>💨 Velocidad Objetivo</span>
+            <span id="simSpeedText" class="mono">85 km/h</span>
+          </div>
+          <input id="simSpeedInput" type="range" min="0" max="130" step="1" value="85">
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <span>📍 Kilómetro en Ruta</span>
+            <span id="simKmText" class="mono">0 / 86 km</span>
+          </div>
+          <input id="simKmInput" type="range" min="0" max="86" step="1" value="0">
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 2: VELOCÍMETRO GPS + ODÓMETRO TOTAL EDITABLE + TRIP A / TRIP B
+         ====================================================================== -->
+    <section class="telemetry-grid" aria-label="Velocímetro y odómetros">
+      <div class="panel speedo-box">
+        <div class="speedo-meta">
+          <span id="headingText" class="mono">RUMBO: 315° NO</span>
+          <span id="coordsText" class="mono">-33.68°, -59.67°</span>
+        </div>
+
+        <div>
+          <div id="speedBigDisplay" class="speed-big">0</div>
+          <div class="speed-unit">KM/H</div>
+        </div>
+
+        <div class="route-strip">
+          <div class="route-strip-top">
+            <span id="sectorLabel">Zona: San Pedro Centro</span>
+            <span id="remainingLabel" class="mono">Radar 360°</span>
+          </div>
+          <div class="bar-track">
+            <div id="routeProgressFill" class="bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel odo-trips-box">
+        <div class="odo-header-card">
+          <div>
+            <div class="micro-label">Odómetro Total Moto</div>
+            <div id="movingTimeText" class="mono" style="font-size: 0.78rem; font-weight: 800; color: var(--text-secondary);">
+              ⏱️ En mov.: 00:00:00
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span id="odoTotalText" class="odo-total-val">0,0 km</span>
+            <button id="btnEditOdo" class="hud-sm-btn" style="min-height: 38px; padding: 4px 8px;" type="button" title="Editar odómetro total">
+              ✏️
+            </button>
+          </div>
+        </div>
+
+        <div class="trips-two-col">
+          <div class="trip-card">
+            <span class="trip-title">TRIP A (Salida)</span>
+            <span id="tripAText" class="trip-value">0,0 km</span>
+            <button id="btnResetTripA" class="trip-btn" type="button">↺ REINICIAR A</button>
+          </div>
+
+          <div class="trip-card">
+            <span class="trip-title">TRIP B (Tanque)</span>
+            <span id="tripBText" class="trip-value">0,0 km</span>
+            <button id="btnResetTripB" class="trip-btn" type="button">↺ REINICIAR B</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 3: TANQUE HONDA XRE 300 (13.8 L / 3.9 L RESERVA)
+         ====================================================================== -->
+    <section class="panel" aria-label="Control de combustible Honda XRE 300">
+      <div class="panel-head-row">
+        <h2 class="section-title">⛽ Tanque Honda XRE 300 (13,8 L • Reserva 3,9 L)</h2>
+        <span id="fuelPctText" class="mono" style="font-size: 0.82rem; font-weight: 900; color: var(--accent-emerald);">
+          100% • 13,8 L
+        </span>
+      </div>
+
+      <div id="reserveBanner" class="reserve-banner">
+        ⚠️ RESERVA XRE 300 (≤ 3,9 L) — BUSCAR ESTACIÓN DE SERVICIO
+      </div>
+
+      <div id="fuelSegmentsBar" class="segments-bar" aria-label="Barra de combustible de 10 segmentos"></div>
+
+      <div class="fuel-kpis">
+        <div class="fuel-kpi-card">
+          <div class="micro-label">Restante Est.</div>
+          <div id="fuelLitersText" class="fuel-kpi-num">13,8 L</div>
+        </div>
+        <div class="fuel-kpi-card">
+          <div class="micro-label">Autonomía</div>
+          <div id="fuelRangeText" class="fuel-kpi-num" style="color: var(--accent-cyan);">359 km</div>
+        </div>
+        <div class="fuel-kpi-card">
+          <div class="micro-label">Consumo Real</div>
+          <div id="fuelKmlText" class="fuel-kpi-num">26,0 km/L</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 5: TEMPERATURA, VIENTO CRUZADO Y RADAR LLUVIA +50 / +100 KM
+         ====================================================================== -->
+    <section class="panel" aria-label="Clima y radar de lluvia adelante">
+      <div class="panel-head-row" style="margin-bottom: 8px;">
+        <h2 class="section-title">🌤️ Clima en Ruta y Radar Adelante</h2>
+        <button id="btnRefreshWeather" class="hud-sm-btn" style="min-height: 36px; padding: 4px 10px; font-size: 0.74rem;" type="button">
+          ↻ Actualizar Clima
+        </button>
+      </div>
+
+      <div class="weather-two-col">
+        <div class="wind-card">
+          <svg class="wind-svg" viewBox="0 0 100 100" aria-label="Flecha de viento relativo a la moto">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.35" />
+            <text x="50" y="14" text-anchor="middle" font-size="8.5" font-weight="900" fill="currentColor" opacity="0.75">FRENTE</text>
+            <text x="50" y="94" text-anchor="middle" font-size="8.5" font-weight="900" fill="currentColor" opacity="0.75">COLA</text>
+            <!-- Silueta moto apuntando arriba -->
+            <rect x="46" y="34" width="8" height="32" rx="4" fill="#38bdf8" />
+            <circle cx="50" cy="32" r="4" fill="#ef4444" />
+            <!-- Flecha dinámica de dirección hacia donde sopla el viento -->
+            <g id="windArrowGroup" transform="rotate(0 50 50)">
+              <line x1="50" y1="10" x2="50" y2="85" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+              <polygon points="50,91 42,75 58,75" fill="#f59e0b" />
+            </g>
+          </svg>
+
+          <div class="wind-details">
+            <div id="tempText" class="temp-num">--°C</div>
+            <div id="windSpeedText" class="mono" style="font-size: 0.8rem; font-weight: 800; color: var(--text-secondary);">
+              Viento: -- km/h
+            </div>
+            <span id="windBadge" class="wind-pill">Calculando viento...</span>
+            <span id="weatherCacheNote" style="font-size: 0.68rem; color: var(--text-muted);">Open-Meteo + Caché Offline</span>
+          </div>
+        </div>
+
+        <div class="rain-card">
+          <div id="rainAlertBanner" class="rain-status">
+            ✅ Sin lluvia prevista en los próximos 100 km
+          </div>
+          <div class="rain-split">
+            <div class="rain-cell">
+              <div class="micro-label">Adelante +50 km</div>
+              <div id="rain50Text" class="mono" style="font-weight: 900; font-size: 0.84rem;">0% • 0,0 mm</div>
+            </div>
+            <div class="rain-cell">
+              <div class="micro-label">Adelante +100 km</div>
+              <div id="rain100Text" class="mono" style="font-weight: 900; font-size: 0.84rem;">0% • 0,0 mm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MÓDULO 4: RADAR DE PRÓXIMAS ESTACIONES, CRUCES, PEAJES Y PRF
+         ====================================================================== -->
+    <section class="panel" aria-label="Radar de próximos puntos">
+      <div class="panel-head-row">
+        <h2 id="radarTitleText" class="section-title">📡 Radar 360° Zona San Pedro y Región</h2>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <button id="btnScanOsm" class="hud-sm-btn" style="min-height: 38px; padding: 4px 10px; font-size: 0.74rem;" type="button">
+            🔄 Escanear Estaciones GPS (OSM)
+          </button>
+          <span id="nextFuelTag" class="mono" style="font-size: 0.78rem; font-weight: 900; color: var(--accent-emerald);">
+            Próx. Nafta: -- km
+          </span>
+        </div>
+      </div>
+
+      <div class="filter-grid" role="group" aria-label="Filtros de radar">
+        <button class="filter-chip active" data-filter="ALL" type="button">Todos</button>
+        <button class="filter-chip" data-filter="FUEL" type="button">⛽ Estaciones</button>
+        <button class="filter-chip" data-filter="JUNCTION" type="button">🔀 Cruces</button>
+        <button class="filter-chip" data-filter="PRF_TOLL" type="button">🛂 PRF / Peajes</button>
+      </div>
+
+      <div id="proximityBanner" class="prox-alert"></div>
+
+      <div id="poiListContainer" class="poi-list"></div>
+    </section>
+  </div>
+
+  <!-- ========================================================================
+       MÓDULO 6: BARRA INFERIOR FIJA "MODO GUANTES" (5 BOTONES >= 54PX)
+       ======================================================================== -->
+  <nav class="glove-bar" aria-label="Barra rápida Modo Guantes">
+    <div class="glove-bar-inner">
+      <button id="btnGloveFuel" class="glove-btn fuel-btn" type="button">
+        <span class="g-icon">⛽</span>
+        <span>NAFTA</span>
+      </button>
+
+      <button id="btnGloveAddPoint" class="glove-btn" type="button">
+        <span class="g-icon">📍</span>
+        <span>+ PUNTO</span>
+      </button>
+
+      <button id="btnGloveSun" class="glove-btn" type="button">
+        <span class="g-icon">☀️</span>
+        <span>SOL</span>
+      </button>
+
+      <button id="btnGloveWake" class="glove-btn" type="button">
+        <span class="g-icon">🔆</span>
+        <span>PANTALLA</span>
+      </button>
+
+      <button id="btnGloveDocs" class="glove-btn" type="button">
+        <span class="g-icon">📄</span>
+        <span>DOCS</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================
+       MODAL 1: CARGAR NAFTA + BITÁCORA Y PARÁMETROS TANQUE
+       ======================================================================== -->
+  <div id="fuelModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fuelModalHeading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="fuelModalHeading" class="modal-title">⛽ Cargar Nafta y Consumo (XRE 300)</h3>
+        <button class="close-modal-btn" data-close="fuelModal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="preset-grid">
+        <button class="preset-btn" data-liters="3" type="button">+ 3,0 Litros</button>
+        <button class="preset-btn" data-liters="5" type="button">+ 5,0 Litros</button>
+        <button class="preset-btn" data-liters="8" type="button">+ 8,0 Litros</button>
+        <button id="btnFullTankPreset" class="preset-btn full" type="button">⛽ Tanque lleno 13.8 L</button>
+      </div>
+
+      <div>
+        <div class="micro-label" style="margin-bottom: 5px;">Litros Cargados</div>
+        <div class="stepper-grid">
+          <button id="btnMinusLiter" class="step-btn" type="button">−</button>
+          <input id="inputLiters" class="hud-input" type="number" step="0.1" min="0.5" max="15" value="8.0">
+          <button id="btnPlusLiter" class="step-btn" type="button">+</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="micro-label" style="margin-bottom: 5px;">Monto Pagado (ARS / BRL)</div>
+        <div class="curr-grid" style="margin-bottom: 8px;">
+          <button class="curr-choice active" data-curr="ARS" type="button">🇦🇷 PESOS (ARS $)</button>
+          <button class="curr-choice" data-curr="BRL" type="button">🇧🇷 REALES (BRL R$)</button>
+        </div>
+        <input id="inputAmountPaid" class="hud-input" type="number" step="10" min="0" value="9600" placeholder="Monto pagado">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.78rem; color: var(--text-secondary);">
+          <span>Cotización ref. (ARS por 1 R$):</span>
+          <input id="inputFxRate" type="number" step="5" min="1" value="215" style="width: 90px; min-height: 36px; border-radius: 8px; border: 1px solid var(--border-panel); background: var(--bg-input); color: var(--text-primary); font-family: var(--font-mono); font-weight: 800; text-align: center;">
+        </div>
+        <div id="fxPreviewText" class="mono" style="font-size: 0.8rem; font-weight: 800; color: var(--accent-cyan); margin-top: 4px;">
+          Equivalente aprox.: R$ 44,65
+        </div>
+      </div>
+
+      <div style="background: var(--bg-panel-elevated); border: 1px solid var(--border-panel); border-radius: 10px; padding: 10px; font-size: 0.8rem;">
+        <div id="sinceLastRefuelText" class="mono" style="font-weight: 800;">Recorrido desde última carga: 0,0 km</div>
+        <div style="color: var(--text-muted); margin-top: 2px;">Recalcula el rendimiento real (km/L) y actualiza la autonomía.</div>
+      </div>
+
+      <button id="btnSaveRefuel" class="primary-cta-btn" type="button">✅ GUARDAR CARGA DE NAFTA</button>
+
+      <div style="border-top: 1px solid var(--border-panel); padding-top: 10px;">
+        <div class="micro-label" style="margin-bottom: 6px;">Historial Reciente de Cargas</div>
+        <div id="refuelLogList" style="display: flex; flex-direction: column; gap: 6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: AGREGAR PUNTO PERSONALIZADO (📍 + PUNTO)
+       ======================================================================== -->
+  <div id="pointModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pointModalHeading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="pointModalHeading" class="modal-title">📍 Guardar Punto Personalizado</h3>
+        <button class="close-modal-btn" data-close="pointModal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="pointCoordsPreview" class="mono" style="background: var(--bg-panel-elevated); border: 1px solid var(--border-panel); border-radius: 10px; padding: 10px; font-size: 0.84rem; font-weight: 800; color: var(--accent-cyan);">
+        Coordenadas actuales: -33.67930, -59.66690
+      </div>
+
+      <div>
+        <div class="micro-label" style="margin-bottom: 6px;">Categoría en Radar</div>
+        <div class="preset-grid" id="pointTypeSelector">
+          <button class="preset-btn selected-type" data-ptype="fuel" type="button">⛽ Estación</button>
+          <button class="preset-btn" data-ptype="junction" type="button">🔀 Cruce / Favorito</button>
+          <button class="preset-btn" data-ptype="prf" type="button">🛂 Control / PRF</button>
+          <button class="preset-btn" data-ptype="toll" type="button">🚧 Peaje</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="micro-label" style="margin-bottom: 6px;">Nombre del Punto</div>
+        <input id="inputPointName" class="hud-input" style="font-family: var(--font-sans); font-size: 1rem; text-align: left;" type="text" placeholder="Ej: Gomería Ruta 9 / Punto Encuentro">
+      </div>
+
+      <button id="btnConfirmPoint" class="primary-cta-btn" type="button">💾 GUARDAR PUNTO OFFLINE</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: EDITAR ODÓMETRO TOTAL REAL (✏️)
+       ======================================================================== -->
+  <div id="odoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="odoModalHeading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="odoModalHeading" class="modal-title">✏️ Ajustar Odómetro Total (km)</h3>
+        <button class="close-modal-btn" data-close="odoModal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <p style="font-size: 0.82rem; color: var(--text-secondary);">
+        Ingresá el kilometraje total actual del tablero de tu Honda XRE 300 para mantenerlo sincronizado.
+      </p>
+
+      <input id="inputOdoValue" class="hud-input" type="number" step="0.1" min="0" value="0">
+
+      <button id="btnSaveOdo" class="primary-cta-btn" type="button">✅ ACTUALIZAR ODÓMETRO</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: CARPETA OFFLINE DE DOCUMENTACIÓN (INDEXEDDB)
+       ======================================================================== -->
+  <div id="docsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="docsModalHeading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="docsModalHeading" class="modal-title">📄 Carpeta Offline de Documentos</h3>
+        <button class="close-modal-btn" data-close="docsModal" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <p style="font-size: 0.82rem; color: var(--text-secondary);">
+        Guardá fotos o archivos PDF en la memoria local del teléfono (IndexedDB) para abrirlos en controles sin conexión a internet.
+      </p>
+
+      <div id="docsListContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VISOR FULLSCREEN DE DOCUMENTO CON ZOOM (+ / -)
+       ======================================================================== -->
+  <div id="docViewerOverlay" class="viewer-overlay" role="dialog" aria-modal="true">
+    <div class="viewer-toolbar">
+      <span id="viewerTitleText" style="font-weight: 900; font-size: 0.88rem;">Documento</span>
+      <div style="display: flex; gap: 6px;">
+        <button id="btnViewerZoomOut" class="hud-sm-btn" type="button">➖</button>
+        <button id="btnViewerZoomReset" class="hud-sm-btn" type="button">100%</button>
+        <button id="btnViewerZoomIn" class="hud-sm-btn" type="button">➕</button>
+        <button id="btnViewerClose" class="hud-sm-btn primary" type="button">✕ CERRAR</button>
+      </div>
+    </div>
+    <div id="viewerCanvas" class="viewer-canvas"></div>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT MODULAR AUTOCONTENIDO
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+         1. BASES DE DATOS OFFLINE (ZONA SAN PEDRO + CORREDOR PELOTAS 1.030 KM)
+         ---------------------------------------------------------------------- */
+      const SAN_PEDRO_POIS = [
+        {
+          id: "sp-centro",
+          name: "San Pedro Centro (Mitre y Pellegrini)",
+          locality: "San Pedro, Buenos Aires",
+          route: "Casco Urbano",
+          type: "junction",
+          lat: -33.6793,
+          lng: -59.6669,
+          note: "Punto céntrico de referencia en San Pedro."
+        },
+        {
+          id: "sp-ypf-1001",
+          name: "YPF RN 9 y RP 1001",
+          locality: "San Pedro, Buenos Aires",
+          route: "RN 9 Km 152 / RP 1001",
+          type: "fuel",
+          brand: "YPF",
+          lat: -33.6895,
+          lng: -59.6872,
+          note: "Estación YPF sobre colectora de acceso principal a San Pedro."
+        },
+        {
+          id: "sp-shell-191",
+          name: "Shell Acceso San Pedro (RP 191)",
+          locality: "San Pedro, Buenos Aires",
+          route: "RP 191 / Acceso Sur",
+          type: "fuel",
+          brand: "Shell",
+          lat: -33.6948,
+          lng: -59.6815,
+          note: "Estación Shell en el corredor de acceso hacia RP 191."
+        },
+        {
+          id: "sp-axion-moreno",
+          name: "Axion Energy Bv. Moreno",
+          locality: "San Pedro, Buenos Aires",
+          route: "Bv. Moreno y 11 de Septiembre",
+          type: "fuel",
+          brand: "Axion",
+          lat: -33.6838,
+          lng: -59.6735,
+          note: "Estación Axion urbana en San Pedro."
+        },
+        {
+          id: "sp-cruce-1001",
+          name: "Cruce RN 9 y RP 1001",
+          locality: "San Pedro, Buenos Aires",
+          route: "RN 9 / RP 1001",
+          type: "junction",
+          lat: -33.6912,
+          lng: -59.6925,
+          note: "Distribuidor principal hacia San Pedro centro y Vuelta de Obligado."
+        },
+        {
+          id: "sp-cruce-191",
+          name: "Cruce RN 9 y RP 191 (Río Tala / Santa Lucía)",
+          locality: "Río Tala / Doyle",
+          route: "RN 9 / RP 191",
+          type: "junction",
+          lat: -33.7652,
+          lng: -59.8645,
+          note: "Empalme hacia Río Tala, Santa Lucía y Arrecifes por RP 191."
+        },
+        {
+          id: "sp-vuelta-obligado",
+          name: "Vuelta de Obligado",
+          locality: "Vuelta de Obligado, San Pedro",
+          route: "RP 1001 Norte",
+          type: "junction",
+          lat: -33.5958,
+          lng: -59.8115,
+          note: "Sitio histórico sobre el río Paraná (19 km al norte por RP 1001)."
+        },
+        {
+          id: "sp-rio-tala",
+          name: "Río Tala",
+          locality: "Río Tala, San Pedro",
+          route: "RP 1001 Sur",
+          type: "junction",
+          lat: -33.7385,
+          lng: -59.6542,
+          note: "Localidad de Río Tala al sur de San Pedro."
+        },
+        {
+          id: "sp-gob-castro",
+          name: "Gobernador Castro",
+          locality: "Gobernador Castro, San Pedro",
+          route: "RN 9 Km 173",
+          type: "fuel",
+          brand: "Estación Local",
+          lat: -33.6425,
+          lng: -59.9182,
+          note: "Acceso a Gobernador Castro sobre Autopista RN 9."
+        },
+        {
+          id: "sp-santa-lucia",
+          name: "Santa Lucía",
+          locality: "Santa Lucía, San Pedro",
+          route: "RP 191",
+          type: "fuel",
+          brand: "Estación Local",
+          lat: -33.8785,
+          lng: -59.8825,
+          note: "Localidad de Santa Lucía sobre Ruta Provincial 191."
+        },
+        {
+          id: "reg-baradero",
+          name: "Baradero (Cruce RN 9 y RP 41 / YPF)",
+          locality: "Baradero, Buenos Aires",
+          route: "RN 9 Km 142 / RP 41",
+          type: "fuel",
+          brand: "YPF / Shell",
+          lat: -33.8265,
+          lng: -59.5215,
+          note: "Estaciones de combustible y cruce con RP 41 hacia S. A. de Areco."
+        },
+        {
+          id: "reg-peaje-zarate",
+          name: "Peaje Lima/Zárate RN 9 (Exento motos)",
+          locality: "Lima / Zárate, Buenos Aires",
+          route: "RN 9 Km 94",
+          type: "toll",
+          lat: -34.0938,
+          lng: -59.0562,
+          note: "Cabina de peaje Autopista RN 9. Paso exento / carril exclusivo motos."
+        },
+        {
+          id: "reg-ramallo",
+          name: "Ramallo / Cruce RN 9 y RP 51",
+          locality: "Villa Ramallo, Buenos Aires",
+          route: "RN 9 Km 205 / RP 51",
+          type: "junction",
+          lat: -33.5245,
+          lng: -60.0385,
+          note: "Distribuidor RN 9 y Ruta Provincial 51 con estación YPF."
+        },
+        {
+          id: "reg-arrecifes",
+          name: "Arrecifes (Cruce RN 8 y RP 191)",
+          locality: "Arrecifes, Buenos Aires",
+          route: "RN 8 / RP 191",
+          type: "fuel",
+          brand: "YPF / Shell",
+          lat: -34.0612,
+          lng: -60.1035,
+          note: "Cruce RN 8 y RP 191 con estaciones de servicio."
+        },
+        {
+          id: "reg-san-nicolas",
+          name: "San Nicolás (Acceso RN 9 Km 230)",
+          locality: "San Nicolás de los Arroyos",
+          route: "RN 9 Km 230",
+          type: "fuel",
+          brand: "YPF / Shell",
+          lat: -33.3565,
+          lng: -60.2285,
+          note: "Acceso sur a San Nicolás sobre Autopista RN 9."
+        }
+      ];
+
+      // Circuito local de simulación de 86 km en la zona de San Pedro
+      const LOCAL_SIM_NODES = [
+        { km: 0, locality: "San Pedro Centro", lat: -33.6793, lng: -59.6669 },
+        { km: 4, locality: "Cruce RN 9 y RP 1001", lat: -33.6912, lng: -59.6925 },
+        { km: 19, locality: "Vuelta de Obligado", lat: -33.5958, lng: -59.8115 },
+        { km: 36, locality: "Gobernador Castro", lat: -33.6425, lng: -59.9182 },
+        { km: 51, locality: "Cruce RN 9 y RP 191", lat: -33.7652, lng: -59.8645 },
+        { km: 66, locality: "Santa Lucía", lat: -33.8785, lng: -59.8825 },
+        { km: 78, locality: "Río Tala", lat: -33.7385, lng: -59.6542 },
+        { km: 86, locality: "San Pedro Centro", lat: -33.6793, lng: -59.6669 }
+      ];
+      const LOCAL_SIM_TOTAL_KM = 86;
+
+      // Corredor completo San Pedro -> Pelotas (1.030 km)
+      const PELOTAS_CORRIDOR_POIS = [
+        {
+          id: "cor-0",
+          km: 0,
+          name: "San Pedro YPF RN 9",
+          locality: "San Pedro, Buenos Aires",
+          route: "RN 9 Km 152",
+          type: "fuel",
+          brand: "YPF",
+          lat: -33.6895,
+          lng: -59.6872,
+          note: "Salida con tanque lleno (13,8 L) desde San Pedro."
+        },
+        {
+          id: "cor-95",
+          km: 95,
+          name: "Zárate / Peaje Brazo Largo RN 12",
+          locality: "Zárate / Complejo Vial",
+          route: "RN 9 / RN 12",
+          type: "toll",
+          lat: -34.1015,
+          lng: -59.0235,
+          note: "Peaje e ingreso a los puentes Zárate-Brazo Largo rumbo a Entre Ríos."
+        },
+        {
+          id: "cor-175",
+          km: 175,
+          name: "Gualeguaychú YPF RN 14",
+          locality: "Gualeguaychú, Entre Ríos",
+          route: "RN 14 / RN 136",
+          type: "fuel",
+          brand: "YPF",
+          lat: -33.0128,
+          lng: -58.5482,
+          note: "Última carga en pesos argentinos antes de cruzar a Uruguay."
+        },
+        {
+          id: "cor-215",
+          km: 215,
+          name: "Puente Internacional San Martín / Aduana Fray Bentos",
+          locality: "Fray Bentos, Río Negro (UY)",
+          route: "RN 136 / Ruta 2",
+          type: "prf",
+          lat: -33.0982,
+          lng: -58.2485,
+          note: "Control integrado Migraciones y Aduana. Tener Carta Verde y Cédula a mano."
+        },
+        {
+          id: "cor-225",
+          km: 225,
+          name: "Fray Bentos ANCAP / Cruce Ruta 2 y 24",
+          locality: "Fray Bentos, Uruguay",
+          route: "Ruta 2 / Ruta 24",
+          type: "fuel",
+          brand: "ANCAP",
+          lat: -33.1492,
+          lng: -58.0815,
+          note: "Estación ANCAP y desvío al norte por Ruta 24 hacia Paysandú."
+        },
+        {
+          id: "cor-340",
+          km: 340,
+          name: "Paysandú ANCAP / Cruce Ruta 24 y 26",
+          locality: "Paysandú, Uruguay",
+          route: "Ruta 24 / Ruta 26",
+          type: "fuel",
+          brand: "ANCAP",
+          lat: -32.3015,
+          lng: -58.0125,
+          note: "Cargar antes de tomar Ruta 26 al este rumbo a Tacuarembó."
+        },
+        {
+          id: "cor-565",
+          km: 565,
+          name: "Tacuarembó ANCAP / Cruce Ruta 26 y 5",
+          locality: "Tacuarembó, Uruguay",
+          route: "Ruta 26 / Ruta 5",
+          type: "fuel",
+          brand: "ANCAP",
+          lat: -31.7012,
+          lng: -55.9755,
+          note: "Estación ANCAP y empalme con Ruta 5 Norte hacia Rivera."
+        },
+        {
+          id: "cor-680",
+          km: 680,
+          name: "Frontera Rivera / Livramento Posto Ipiranga",
+          locality: "Rivera (UY) / Livramento (BR)",
+          route: "Ruta 5 / BR-158",
+          type: "fuel",
+          brand: "Ipiranga",
+          lat: -30.8965,
+          lng: -55.5342,
+          note: "Frontera seca, trámite migratorio/aduanero y primera carga en reales."
+        },
+        {
+          id: "cor-685",
+          km: 685,
+          name: "Empalme BR-158 / BR-293",
+          locality: "Sant'Ana do Livramento, RS",
+          route: "BR-158 / BR-293",
+          type: "junction",
+          lat: -30.8842,
+          lng: -55.5125,
+          note: "Tomar BR-293 en sentido este hacia Dom Pedrito y Bagé."
+        },
+        {
+          id: "cor-840",
+          km: 840,
+          name: "Bagé Posto BR/Shell (190 km a Pelotas)",
+          locality: "Bagé, RS",
+          route: "BR-293 Km 172",
+          type: "fuel",
+          brand: "BR / Shell",
+          lat: -31.3332,
+          lng: -54.1065,
+          note: "Tanque lleno en Bagé (13,8 L): sobra autonomía para los 190 km hasta Pelotas."
+        },
+        {
+          id: "cor-845",
+          km: 845,
+          name: "Puesto PRF Bagé BR-293",
+          locality: "Bagé, RS",
+          route: "BR-293 Km 170",
+          type: "prf",
+          lat: -31.3415,
+          lng: -54.0625,
+          note: "Puesto Policía Rodoviária Federal en salida este de Bagé."
+        },
+        {
+          id: "cor-935",
+          km: 935,
+          name: "Pinheiro Machado Posto Ipiranga",
+          locality: "Pinheiro Machado, RS",
+          route: "BR-293 Km 92",
+          type: "fuel",
+          brand: "Ipiranga",
+          lat: -31.5785,
+          lng: -53.3812,
+          note: "Estación Ipiranga sobre BR-293 a mitad de camino entre Bagé y Pelotas."
+        },
+        {
+          id: "cor-995",
+          km: 995,
+          name: "Canguçu Cruce BR-293 y BR-392",
+          locality: "Piratini / Canguçu, RS",
+          route: "BR-293 / BR-392",
+          type: "junction",
+          lat: -31.6542,
+          lng: -52.8452,
+          note: "Cruce vial de acceso hacia Canguçu / BR-392; atención cuadrillas en banquina."
+        },
+        {
+          id: "cor-1022",
+          km: 1022,
+          name: "Cruce Anillo Vial Pelotas BR-116 / BR-392",
+          locality: "Capão do Leão / Pelotas, RS",
+          route: "BR-293 / BR-116",
+          type: "junction",
+          lat: -31.7612,
+          lng: -52.4825,
+          note: "Cruce con BR-116 / BR-392. Seguir derecho ingresando por Av. Duque de Caxias."
+        },
+        {
+          id: "cor-1030",
+          km: 1030,
+          name: "Pousada Tchê Aprochega (Rua Bento Martins 1390, Pelotas)",
+          locality: "Centro, Pelotas, RS",
+          route: "Destino Final",
+          type: "junction",
+          lat: -31.7711,
+          lng: -52.3341,
+          note: "🏁 Destino final en Pelotas. Guardar la XRE 300 en el garage cerrado."
+        }
+      ];
+      const PELOTAS_TOTAL_KM = 1030;
+
+      const DOC_SLOTS = [
+        { id: "doc_cedula", title: "1. Cédula Moto (XRE 300)" },
+        { id: "doc_licencia", title: "2. Licencia de Conducir" },
+        { id: "doc_seguro", title: "3. Seguro / Póliza" },
+        { id: "doc_vtv", title: "4. VTV" },
+        { id: "doc_carta_verde", title: "5. Carta Verde" },
+        { id: "doc_aduana", title: "6. Comprobante Aduana" }
+      ];
+
+      /* ----------------------------------------------------------------------
+         2. ESTADO PERSISTENTE (LOCALSTORAGE) Y ESTADO EN VIVO
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEY = "xre300_cockpit_v3";
+
+      const defaultState = {
+        theme: "rally-dark",
+        opMode: "LOCAL", // "LOCAL" | "PELOTAS"
+        odoTotal: 0,
+        tripA: 0,
+        tripB: 0,
+        movingSeconds: 0,
+        tankCapacity: 13.8,
+        reserveThreshold: 3.9,
+        avgConsumption: 26.0,
+        fuelRemaining: 13.8,
+        kmSinceRefuel: 0,
+        refuelHistory: [],
+        osmStations: [],
+        customPoints: [],
+        cachedWeather: null,
+        cachedRain: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState };
+          return { ...defaultState, ...JSON.parse(raw) };
+        } catch (e) {
+          return { ...defaultState };
+        }
+      }
+
+      const appState = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+      }
+
+      const runtime = {
+        source: "SIM", // "SIM" | "GPS"
+        simPlaying: false,
+        simMult: 1,
+        simSpeed: 85,
+        routeKm: 0,
+        currentSpeed: 0,
+        heading: 315,
+        lat: LOCAL_SIM_NODES[0].lat,
+        lng: LOCAL_SIM_NODES[0].lng,
+        watchId: null,
+        lastFix: null,
+        wakeLock: null,
+        wakeActive: false,
+        activeFilter: "ALL", // "ALL" | "FUEL" | "JUNCTION" | "PRF_TOLL"
+        refuelCurrency: "ARS",
+        selectedPointType: "fuel",
+        lastWeatherTime: 0,
+        lastWeatherKm: -999,
+        viewerZoom: 1,
+        viewerBlobUrl: null
+      };
+
+      /* ----------------------------------------------------------------------
+         3. CÁLCULOS GEODÉSICOS Y DE INTERPOLACIÓN
+         ---------------------------------------------------------------------- */
+      function toRad(d) {
+        return (d * Math.PI) / 180;
+      }
+
+      function toDeg(r) {
+        return (r * 180) / Math.PI;
+      }
+
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function calculateBearing(lat1, lng1, lat2, lng2) {
+        const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+        const x =
+          Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+          Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+      }
+
+      function projectForwardPoint(lat, lng, distKm, bearingDeg) {
+        const R = 6371;
+        const delta = distKm / R;
+        const theta = toRad(bearingDeg);
+        const phi1 = toRad(lat);
+        const lambda1 = toRad(lng);
+
+        const phi2 = Math.asin(
+          Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(theta)
+        );
+        const lambda2 =
+          lambda1 +
+          Math.atan2(
+            Math.sin(theta) * Math.sin(delta) * Math.cos(phi1),
+            Math.cos(delta) - Math.sin(phi1) * Math.sin(phi2)
+          );
+
+        return {
+          lat: toDeg(phi2),
+          lng: ((toDeg(lambda2) + 540) % 360) - 180
+        };
+      }
+
+      function cardinalFromDeg(deg) {
+        const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+        const idx = Math.round(((deg % 360) / 22.5)) % 16;
+        return dirs[idx];
+      }
+
+      function getSimMaxKm() {
+        return appState.opMode === "LOCAL" ? LOCAL_SIM_TOTAL_KM : PELOTAS_TOTAL_KM;
+      }
+
+      function interpolateRoutePosition(targetKm) {
+        const isLocal = appState.opMode === "LOCAL";
+        const nodes = isLocal ? LOCAL_SIM_NODES : PELOTAS_CORRIDOR_POIS;
+        const maxKm = getSimMaxKm();
+        const clamped = Math.max(0, Math.min(maxKm, targetKm));
+
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const a = nodes[i];
+          const b = nodes[i + 1];
+          if (clamped >= a.km && clamped <= b.km) {
+            const span = b.km - a.km || 1;
+            const ratio = (clamped - a.km) / span;
+            return {
+              lat: a.lat + (b.lat - a.lat) * ratio,
+              lng: a.lng + (b.lng - a.lng) * ratio,
+              heading: calculateBearing(a.lat, a.lng, b.lat, b.lng),
+              node: a
+            };
+          }
+        }
+        const last = nodes[nodes.length - 1];
+        return { lat: last.lat, lng: last.lng, heading: 90, node: last };
+      }
+
+      function projectGpsToCorridor(lat, lng) {
+        let bestKm = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < PELOTAS_CORRIDOR_POIS.length - 1; i++) {
+          const a = PELOTAS_CORRIDOR_POIS[i];
+          const b = PELOTAS_CORRIDOR_POIS[i + 1];
+          for (let step = 0; step <= 10; step++) {
+            const r = step / 10;
+            const pLat = a.lat + (b.lat - a.lat) * r;
+            const pLng = a.lng + (b.lng - a.lng) * r;
+            const d = haversineKm(lat, lng, pLat, pLng);
+            if (d < minDist) {
+              minDist = d;
+              bestKm = a.km + (b.km - a.km) * r;
+            }
+          }
+        }
+        return { km: bestKm, offsetKm: minDist };
+      }
+
+      /* ----------------------------------------------------------------------
+         4. UTILIDADES DE INTERFAZ Y FORMATEO
+         ---------------------------------------------------------------------- */
+      let toastTimeout = null;
+      function showToast(text) {
+        const el = document.getElementById("toastBanner");
+        el.textContent = text;
+        el.classList.add("show");
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.remove("show"), 3000);
+      }
+
+      function fmtComma(val, dec = 1) {
+        return Number(val).toFixed(dec).replace(".", ",");
+      }
+
+      function formatHHMMSS(totalSec) {
+        const s = Math.floor(totalSec);
+        const hh = Math.floor(s / 3600);
+        const mm = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("open");
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      }
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+      });
+
+      document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) overlay.classList.remove("open");
+        });
+      });
+
+      /* ----------------------------------------------------------------------
+         5. MÓDULO 6: TEMA SOL DIRECTO Y WAKE LOCK (PANTALLA ACTIVA)
+         ---------------------------------------------------------------------- */
+      function applyTheme(theme) {
+        appState.theme = theme;
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btnGloveSun");
+        if (theme === "sunlight") {
+          btn.classList.add("active-toggle");
+          btn.innerHTML = '<span class="g-icon">🌙</span><span>NOCHE</span>';
+        } else {
+          btn.classList.remove("active-toggle");
+          btn.innerHTML = '<span class="g-icon">☀️</span><span>SOL</span>';
+        }
+        saveState();
+      }
+
+      document.getElementById("btnGloveSun").addEventListener("click", () => {
+        applyTheme(appState.theme === "rally-dark" ? "sunlight" : "rally-dark");
+      });
+
+      async function toggleWakeLock() {
+        const btn = document.getElementById("btnGloveWake");
+        if (runtime.wakeActive) {
+          runtime.wakeActive = false;
+          if (runtime.wakeLock) {
+            try {
+              await runtime.wakeLock.release();
+            } catch (e) {}
+            runtime.wakeLock = null;
+          }
+          btn.classList.remove("active-toggle");
+          btn.innerHTML = '<span class="g-icon">🔆</span><span>PANTALLA</span>';
+          showToast("Bloqueo de pantalla desactivado");
+          return;
+        }
+
+        runtime.wakeActive = true;
+        btn.classList.add("active-toggle");
+        btn.innerHTML = '<span class="g-icon">🔆</span><span>ACTIVA</span>';
+
+        if ("wakeLock" in navigator) {
+          try {
+            runtime.wakeLock = await navigator.wakeLock.request("screen");
+            showToast("🔆 Pantalla siempre activa habilitada");
+            runtime.wakeLock.addEventListener("release", () => {
+              if (runtime.wakeActive) {
+                btn.innerHTML = '<span class="g-icon">🔆</span><span>EN ESPERA</span>';
+              }
+            });
+          } catch (err) {
+            showToast("🔆 Modo pantalla activa activado en visor");
+          }
+        } else {
+          showToast("🔆 Modo pantalla activa activado en visor");
+        }
+      }
+
+      document.getElementById("btnGloveWake").addEventListener("click", toggleWakeLock);
+
+      document.addEventListener("visibilitychange", async () => {
+        if (document.visibilityState === "visible" && runtime.wakeActive && "wakeLock" in navigator) {
+          try {
+            runtime.wakeLock = await navigator.wakeLock.request("screen");
+          } catch (e) {}
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         6. MÓDULO 1 & 2: MODO OPERATIVO, SIMULACIÓN Y GPS REAL
+         ---------------------------------------------------------------------- */
+      function accumulateTelemetry(deltaKm, speedKmh, deltaSec) {
+        if (deltaKm > 0) {
+          appState.odoTotal += deltaKm;
+          appState.tripA += deltaKm;
+          appState.tripB += deltaKm;
+          appState.kmSinceRefuel += deltaKm;
+
+          const burned = deltaKm / appState.avgConsumption;
+          appState.fuelRemaining = Math.max(0, appState.fuelRemaining - burned);
+        }
+        if (speedKmh > 3 && deltaSec > 0) {
+          appState.movingSeconds += deltaSec;
+        }
+      }
+
+      let simLastTimestamp = null;
+      let simFrameId = null;
+
+      function updateOpModeUI() {
+        const isLocal = appState.opMode === "LOCAL";
+        const btnLocal = document.getElementById("btnModeLocal");
+        const btnPelotas = document.getElementById("btnModePelotas");
+
+        btnLocal.classList.toggle("active", isLocal);
+        btnPelotas.classList.toggle("active", !isLocal);
+        btnPelotas.classList.toggle("pelotas-mode", !isLocal);
+
+        const maxKm = getSimMaxKm();
+        const kmSlider = document.getElementById("simKmInput");
+        kmSlider.max = String(maxKm);
+        if (runtime.routeKm > maxKm) runtime.routeKm = 0;
+        kmSlider.value = String(Math.round(runtime.routeKm));
+
+        document.getElementById("simTitleText").textContent = isLocal
+          ? "🎮 Circuito San Pedro y Región (86 km)"
+          : "🎮 Corredor San Pedro → Pelotas (1.030 km)";
+
+        document.getElementById("radarTitleText").textContent = isLocal
+          ? "📡 Radar 360° Zona San Pedro y Región"
+          : "📡 Radar Corredor Pelotas (1.030 km)";
+
+        if (runtime.source === "SIM") {
+          const pos = interpolateRoutePosition(runtime.routeKm);
+          runtime.lat = pos.lat;
+          runtime.lng = pos.lng;
+          runtime.heading = pos.heading;
+        }
+
+        renderDashboard();
+        fetchWeatherAndRadar(true);
+      }
+
+      document.getElementById("btnModeLocal").addEventListener("click", () => {
+        if (appState.opMode === "LOCAL") return;
+        pauseSimulation();
+        appState.opMode = "LOCAL";
+        runtime.routeKm = 0;
+        saveState();
+        updateOpModeUI();
+        showToast("📍 Modo Zona San Pedro / Radar 360° activado");
+      });
+
+      document.getElementById("btnModePelotas").addEventListener("click", () => {
+        if (appState.opMode === "PELOTAS") return;
+        pauseSimulation();
+        appState.opMode = "PELOTAS";
+        runtime.routeKm = 0;
+        saveState();
+        updateOpModeUI();
+        showToast("🛣️ Modo Viaje Pelotas (1.030 km) activado");
+      });
+
+      function runSimStep(ts) {
+        if (!runtime.simPlaying || runtime.source !== "SIM") return;
+        if (!simLastTimestamp) simLastTimestamp = ts;
+        const dt = Math.min(0.5, (ts - simLastTimestamp) / 1000);
+        simLastTimestamp = ts;
+
+        const maxKm = getSimMaxKm();
+        const spd = runtime.simSpeed;
+        const stepKm = (spd / 3600) * dt * runtime.simMult;
+
+        if (stepKm > 0 && runtime.routeKm < maxKm) {
+          const nextKm = Math.min(maxKm, runtime.routeKm + stepKm);
+          const actualDelta = nextKm - runtime.routeKm;
+          runtime.routeKm = nextKm;
+          accumulateTelemetry(actualDelta, spd, dt * runtime.simMult);
+        }
+
+        runtime.currentSpeed = runtime.routeKm >= maxKm ? 0 : spd;
+        const pos = interpolateRoutePosition(runtime.routeKm);
+        runtime.lat = pos.lat;
+        runtime.lng = pos.lng;
+        runtime.heading = pos.heading;
+
+        if (runtime.routeKm >= maxKm) {
+          runtime.simPlaying = false;
+          document.getElementById("btnSimPlayPause").textContent = "▶ INICIAR";
+          showToast(
+            appState.opMode === "LOCAL"
+              ? "🏁 Circuito local completado en San Pedro"
+              : "🏁 Llegada a Pousada Tchê Aprochega (Pelotas)"
+          );
+        }
+
+        saveState();
+        renderDashboard();
+        maybeRefreshWeather();
+
+        if (runtime.simPlaying) {
+          simFrameId = requestAnimationFrame(runSimStep);
+        }
+      }
+
+      function startSimulation() {
+        if (runtime.routeKm >= getSimMaxKm()) runtime.routeKm = 0;
+        runtime.simPlaying = true;
+        simLastTimestamp = null;
+        document.getElementById("btnSimPlayPause").textContent = "⏸ PAUSAR";
+        simFrameId = requestAnimationFrame(runSimStep);
+        renderDashboard();
+      }
+
+      function pauseSimulation() {
+        runtime.simPlaying = false;
+        runtime.currentSpeed = 0;
+        document.getElementById("btnSimPlayPause").textContent = "▶ INICIAR";
+        if (simFrameId) cancelAnimationFrame(simFrameId);
+        renderDashboard();
+      }
+
+      function startRealGps() {
+        pauseSimulation();
+        const badge = document.getElementById("gpsSignalBadge");
+        if (!("geolocation" in navigator)) {
+          badge.textContent = "⚠️ SIN GPS EN NAVEGADOR";
+          badge.classList.add("warn");
+          return;
+        }
+
+        badge.textContent = "🛰️ BUSCANDO SATÉLITES...";
+        badge.classList.add("warn");
+
+        runtime.watchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { latitude, longitude, speed, heading } = pos.coords;
+            const now = pos.timestamp || Date.now();
+
+            badge.textContent = "🛰️ GPS REAL ACTIVO";
+            badge.classList.remove("warn");
+
+            let deltaKm = 0;
+            let deltaSec = 0;
+            let speedKmh = 0;
+
+            if (runtime.lastFix) {
+              deltaKm = haversineKm(runtime.lastFix.lat, runtime.lastFix.lng, latitude, longitude);
+              deltaSec = Math.max(0.1, (now - runtime.lastFix.time) / 1000);
+
+              if (deltaKm < 0.004) deltaKm = 0;
+
+              if (typeof speed === "number" && !isNaN(speed) && speed >= 0) {
+                speedKmh = speed * 3.6;
+              } else if (deltaKm > 0) {
+                speedKmh = (deltaKm / deltaSec) * 3600;
+              }
+
+              if (typeof heading === "number" && !isNaN(heading)) {
+                runtime.heading = heading;
+              } else if (deltaKm > 0.01) {
+                runtime.heading = calculateBearing(runtime.lastFix.lat, runtime.lastFix.lng, latitude, longitude);
+              }
+            }
+
+            runtime.lastFix = { lat: latitude, lng: longitude, time: now };
+            runtime.lat = latitude;
+            runtime.lng = longitude;
+            runtime.currentSpeed = Math.round(speedKmh);
+
+            if (appState.opMode === "PELOTAS") {
+              const proj = projectGpsToCorridor(latitude, longitude);
+              runtime.routeKm = proj.km;
+            }
+
+            accumulateTelemetry(deltaKm, speedKmh, deltaSec);
+            saveState();
+            renderDashboard();
+            maybeRefreshWeather();
+          },
+          (err) => {
+            badge.textContent = "⚠️ GPS SIN SEÑAL (" + err.code + ")";
+            badge.classList.add("warn");
+          },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+        );
+      }
+
+      function stopRealGps() {
+        if (runtime.watchId !== null && "geolocation" in navigator) {
+          navigator.geolocation.clearWatch(runtime.watchId);
+          runtime.watchId = null;
+        }
+        runtime.lastFix = null;
+      }
+
+      document.getElementById("btnSourceSim").addEventListener("click", () => {
+        if (runtime.source === "SIM") return;
+        stopRealGps();
+        runtime.source = "SIM";
+        document.getElementById("btnSourceSim").classList.add("active");
+        document.getElementById("btnSourceGps").classList.remove("active");
+        document.getElementById("simPanel").classList.remove("hidden");
+        const badge = document.getElementById("gpsSignalBadge");
+        badge.textContent = "🎮 SIMULACIÓN ACTIVA";
+        badge.classList.remove("warn");
+        const pos = interpolateRoutePosition(runtime.routeKm);
+        runtime.lat = pos.lat;
+        runtime.lng = pos.lng;
+        runtime.heading = pos.heading;
+        renderDashboard();
+        fetchWeatherAndRadar(true);
+      });
+
+      document.getElementById("btnSourceGps").addEventListener("click", () => {
+        if (runtime.source === "GPS") return;
+        runtime.source = "GPS";
+        document.getElementById("btnSourceGps").classList.add("active");
+        document.getElementById("btnSourceSim").classList.remove("active");
+        document.getElementById("simPanel").classList.add("hidden");
+        startRealGps();
+      });
+
+      document.getElementById("btnSimPlayPause").addEventListener("click", () => {
+        if (runtime.simPlaying) pauseSimulation();
+        else startSimulation();
+      });
+
+      document.getElementById("btnSimZero").addEventListener("click", () => {
+        pauseSimulation();
+        runtime.routeKm = 0;
+        const pos = interpolateRoutePosition(0);
+        runtime.lat = pos.lat;
+        runtime.lng = pos.lng;
+        runtime.heading = pos.heading;
+        renderDashboard();
+        fetchWeatherAndRadar(true);
+      });
+
+      document.querySelectorAll(".mult-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mult-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          runtime.simMult = parseInt(btn.getAttribute("data-mult"), 10) || 1;
+        });
+      });
+
+      document.getElementById("simSpeedInput").addEventListener("input", (e) => {
+        runtime.simSpeed = parseInt(e.target.value, 10) || 0;
+        if (runtime.simPlaying) runtime.currentSpeed = runtime.simSpeed;
+        renderDashboard();
+      });
+
+      document.getElementById("simKmInput").addEventListener("input", (e) => {
+        const km = parseFloat(e.target.value) || 0;
+        const delta = Math.max(0, km - runtime.routeKm);
+        runtime.routeKm = km;
+        if (delta > 0) {
+          accumulateTelemetry(delta, 0, 0);
+          saveState();
+        }
+        const pos = interpolateRoutePosition(runtime.routeKm);
+        runtime.lat = pos.lat;
+        runtime.lng = pos.lng;
+        runtime.heading = pos.heading;
+        renderDashboard();
+        maybeRefreshWeather();
+      });
+
+      document.getElementById("btnResetTripA").addEventListener("click", () => {
+        appState.tripA = 0;
+        saveState();
+        renderDashboard();
+        showToast("Trip A reiniciado a 0,0 km");
+      });
+
+      document.getElementById("btnResetTripB").addEventListener("click", () => {
+        appState.tripB = 0;
+        saveState();
+        renderDashboard();
+        showToast("Trip B reiniciado a 0,0 km");
+      });
+
+      /* ----------------------------------------------------------------------
+         7. MÓDULO 5: CLIMA (OPEN-METEO), VIENTO CRUZADO Y RADAR LLUVIA +50/+100
+         ---------------------------------------------------------------------- */
+      function computeWindInfo(windFromDeg, bikeHeadingDeg, windSpeed) {
+        const rel = (windFromDeg - bikeHeadingDeg + 360) % 360;
+        let text = "⬇️ Viento de Frente";
+        if (rel >= 337.5 || rel < 22.5) text = "⬇️ Viento de Frente";
+        else if (rel >= 22.5 && rel < 67.5) text = "↙️ Frente-Lateral Der.";
+        else if (rel >= 67.5 && rel < 112.5) text = "⬅️ Viento Cruzado Der.";
+        else if (rel >= 112.5 && rel < 157.5) text = "↖️ Cola-Lateral Der.";
+        else if (rel >= 157.5 && rel < 202.5) text = "⬆️ Viento de Cola";
+        else if (rel >= 202.5 && rel < 247.5) text = "↗️ Cola-Lateral Izq.";
+        else if (rel >= 247.5 && rel < 292.5) text = "➡️ Viento Cruzado Izq.";
+        else text = "↘️ Frente-Lateral Izq.";
+
+        const strong = windSpeed > 30;
+        return {
+          angle: rel,
+          label: strong ? `⚠️ ${text} (>30 km/h)` : text,
+          strong
+        };
+      }
+
+      async function fetchWeatherAndRadar(force = false) {
+        const now = Date.now();
+        if (!force && now - runtime.lastWeatherTime < 45000 && Math.abs(runtime.routeKm - runtime.lastWeatherKm) < 25) {
+          return;
+        }
+        runtime.lastWeatherTime = now;
+        runtime.lastWeatherKm = runtime.routeKm;
+
+        const isLocal = appState.opMode === "LOCAL";
+        const pt50 = !isLocal && runtime.source === "SIM"
+          ? interpolateRoutePosition(Math.min(PELOTAS_TOTAL_KM, runtime.routeKm + 50))
+          : projectForwardPoint(runtime.lat, runtime.lng, 50, runtime.heading);
+
+        const pt100 = !isLocal && runtime.source === "SIM"
+          ? interpolateRoutePosition(Math.min(PELOTAS_TOTAL_KM, runtime.routeKm + 100))
+          : projectForwardPoint(runtime.lat, runtime.lng, 100, runtime.heading);
+
+        try {
+          const uCur = `https://api.open-meteo.com/v1/forecast?latitude=${runtime.lat.toFixed(4)}&longitude=${runtime.lng.toFixed(4)}&current=temperature_2m,wind_speed_10m,wind_direction_10m&timezone=auto`;
+          const u50 = `https://api.open-meteo.com/v1/forecast?latitude=${pt50.lat.toFixed(4)}&longitude=${pt50.lng.toFixed(4)}&hourly=precipitation_probability,precipitation&forecast_hours=2&timezone=auto`;
+          const u100 = `https://api.open-meteo.com/v1/forecast?latitude=${pt100.lat.toFixed(4)}&longitude=${pt100.lng.toFixed(4)}&hourly=precipitation_probability,precipitation&forecast_hours=3&timezone=auto`;
+
+          const [rCur, r50, r100] = await Promise.all([fetch(uCur), fetch(u50), fetch(u100)]);
+          if (!rCur.ok || !r50.ok || !r100.ok) throw new Error("Weather HTTP");
+
+          const dCur = await rCur.json();
+          const d50 = await r50.json();
+          const d100 = await r100.json();
+
+          appState.cachedWeather = {
+            temp: dCur.current.temperature_2m,
+            windSpeed: dCur.current.wind_speed_10m,
+            windDir: dCur.current.wind_direction_10m,
+            time: new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
+          };
+
+          appState.cachedRain = {
+            prob50: Math.max(...(d50.hourly.precipitation_probability || [0])),
+            mm50: Math.max(...(d50.hourly.precipitation || [0])),
+            prob100: Math.max(...(d100.hourly.precipitation_probability || [0])),
+            mm100: Math.max(...(d100.hourly.precipitation || [0]))
+          };
+
+          saveState();
+          renderWeatherUI(false);
+        } catch (err) {
+          renderWeatherUI(true);
+        }
+      }
+
+      function maybeRefreshWeather() {
+        if (Math.abs(runtime.routeKm - runtime.lastWeatherKm) >= 35) {
+          fetchWeatherAndRadar(false);
+        }
+      }
+
+      function renderWeatherUI(isCached) {
+        const w = appState.cachedWeather;
+        const r = appState.cachedRain;
+
+        if (w) {
+          document.getElementById("tempText").textContent = `${Math.round(w.temp)}°C`;
+          document.getElementById("windSpeedText").textContent = `Viento: ${Math.round(w.windSpeed)} km/h`;
+          const info = computeWindInfo(w.windDir, runtime.heading, w.windSpeed);
+          document.getElementById("windArrowGroup").setAttribute("transform", `rotate(${info.angle.toFixed(0)} 50 50)`);
+          const pill = document.getElementById("windBadge");
+          pill.textContent = info.label;
+          pill.classList.toggle("strong", info.strong);
+          document.getElementById("weatherCacheNote").textContent = isCached
+            ? `Offline (caché ${w.time})`
+            : `En vivo (${w.time})`;
+        }
+
+        if (r) {
+          document.getElementById("rain50Text").textContent = `${r.prob50}% • ${fmtComma(r.mm50, 1)} mm`;
+          document.getElementById("rain100Text").textContent = `${r.prob100}% • ${fmtComma(r.mm100, 1)} mm`;
+
+          const banner = document.getElementById("rainAlertBanner");
+          const warn = r.prob50 >= 40 || r.prob100 >= 40 || r.mm50 >= 0.3 || r.mm100 >= 0.3;
+          banner.classList.toggle("alert", warn);
+          banner.textContent = warn
+            ? "🌧️ Lluvia prevista a +50/+100 km — Preparar traje de agua"
+            : "✅ Sin lluvia prevista en los próximos 100 km";
+        }
+      }
+
+      document.getElementById("btnRefreshWeather").addEventListener("click", () => {
+        showToast("Actualizando clima y radar +50/+100 km...");
+        fetchWeatherAndRadar(true);
+      });
+
+      /* ----------------------------------------------------------------------
+         8. RENDERIZADO GENERAL DEL TABLERO Y RADAR DE PUNTOS
+         ---------------------------------------------------------------------- */
+      function initFuelSegments() {
+        const bar = document.getElementById("fuelSegmentsBar");
+        bar.innerHTML = "";
+        for (let i = 0; i < 10; i++) {
+          const d = document.createElement("div");
+          d.className = "seg-block";
+          bar.appendChild(d);
+        }
+      }
+
+      function renderDashboard() {
+        const isLocal = appState.opMode === "LOCAL";
+        const maxKm = getSimMaxKm();
+
+        // Velocidad y coordenadas
+        document.getElementById("speedBigDisplay").textContent = Math.round(runtime.currentSpeed);
+        document.getElementById("headingText").textContent =
+          `RUMBO: ${String(Math.round(runtime.heading)).padStart(3, "0")}° ${cardinalFromDeg(runtime.heading)}`;
+        document.getElementById("coordsText").textContent =
+          `${runtime.lat.toFixed(2)}°, ${runtime.lng.toFixed(2)}°`;
+
+        const pos = interpolateRoutePosition(runtime.routeKm);
+        const remKm = Math.max(0, maxKm - runtime.routeKm);
+        const pct = Math.min(100, (runtime.routeKm / maxKm) * 100);
+
+        if (isLocal) {
+          document.getElementById("sectorLabel").textContent =
+            runtime.source === "GPS" ? "Radar 360° GPS" : `Zona: ${pos.node.locality}`;
+          document.getElementById("remainingLabel").textContent =
+            runtime.source === "GPS" ? "Radio 360°" : `Circuito ${Math.round(runtime.routeKm)}/${maxKm} km`;
+        } else {
+          document.getElementById("sectorLabel").textContent = `Tramo: ${pos.node.locality}`;
+          document.getElementById("remainingLabel").textContent = `Faltan ${Math.round(remKm)} km`;
+        }
+        document.getElementById("routeProgressFill").style.width = `${pct.toFixed(1)}%`;
+
+        // Controles simulación
+        document.getElementById("simSpeedText").textContent = `${runtime.simSpeed} km/h`;
+        document.getElementById("simKmText").textContent = `${Math.round(runtime.routeKm)} / ${maxKm} km`;
+        document.getElementById("simKmInput").value = Math.round(runtime.routeKm);
+
+        // Odómetros y tiempo en movimiento
+        document.getElementById("odoTotalText").textContent = `${fmtComma(appState.odoTotal, 1)} km`;
+        document.getElementById("tripAText").textContent = `${fmtComma(appState.tripA, 1)} km`;
+        document.getElementById("tripBText").textContent = `${fmtComma(appState.tripB, 1)} km`;
+        document.getElementById("movingTimeText").textContent = `⏱️ En mov.: ${formatHHMMSS(appState.movingSeconds)}`;
+
+        // Combustible Honda XRE 300
+        const fuelPct = Math.max(0, Math.min(100, (appState.fuelRemaining / appState.tankCapacity) * 100));
+        const estRange = appState.fuelRemaining * appState.avgConsumption;
+        const inReserve = appState.fuelRemaining <= appState.reserveThreshold;
+
+        document.getElementById("fuelPctText").textContent = `${Math.round(fuelPct)}% • ${fmtComma(appState.fuelRemaining, 1)} L`;
+        document.getElementById("fuelPctText").style.color = inReserve ? "var(--accent-red)" : "var(--accent-emerald)";
+        document.getElementById("fuelLitersText").textContent = `${fmtComma(appState.fuelRemaining, 1)} L`;
+        document.getElementById("fuelRangeText").textContent = `${Math.round(estRange)} km`;
+        document.getElementById("fuelKmlText").textContent = `${fmtComma(appState.avgConsumption, 1)} km/L`;
+
+        document.getElementById("reserveBanner").classList.toggle("visible", inReserve);
+
+        const activeSegs = Math.ceil(fuelPct / 10);
+        const segEls = document.querySelectorAll("#fuelSegmentsBar .seg-block");
+        segEls.forEach((seg, idx) => {
+          seg.className = "seg-block";
+          if (idx < activeSegs) {
+            if (inReserve) seg.classList.add("crit");
+            else if (fuelPct <= 45) seg.classList.add("warn");
+            else seg.classList.add("ok");
+          }
+        });
+
+        renderRadarList();
+      }
+
+      function renderRadarList() {
+        const isLocal = appState.opMode === "LOCAL";
+        let list = [];
+
+        if (isLocal) {
+          const allLocal = [
+            ...SAN_PEDRO_POIS,
+            ...(appState.osmStations || []),
+            ...(appState.customPoints || [])
+          ];
+          list = allLocal
+            .map((p) => {
+              const distKm = haversineKm(runtime.lat, runtime.lng, p.lat, p.lng);
+              const absBearing = calculateBearing(runtime.lat, runtime.lng, p.lat, p.lng);
+              const relAngle = (absBearing - runtime.heading + 360) % 360;
+              return { ...p, distKm, relAngle, cardinal: cardinalFromDeg(absBearing) };
+            })
+            .sort((a, b) => a.distKm - b.distKm);
+        } else {
+          const customCorridor = (appState.customPoints || []).map((cp) => {
+            const proj = projectGpsToCorridor(cp.lat, cp.lng);
+            return { ...cp, km: Math.round(proj.km) };
+          });
+          list = [...PELOTAS_CORRIDOR_POIS, ...customCorridor]
+            .filter((p) => p.km >= runtime.routeKm - 0.5)
+            .map((p) => {
+              const distCorridor = Math.max(0, p.km - runtime.routeKm);
+              const distDirect = haversineKm(runtime.lat, runtime.lng, p.lat, p.lng);
+              const distKm = runtime.source === "GPS" && distDirect < 5 ? distDirect : distCorridor;
+              const absBearing = calculateBearing(runtime.lat, runtime.lng, p.lat, p.lng);
+              const relAngle = (absBearing - runtime.heading + 360) % 360;
+              return { ...p, distKm, relAngle, cardinal: cardinalFromDeg(absBearing) };
+            })
+            .sort((a, b) => a.distKm - b.distKm);
+        }
+
+        // Resumen próxima estación
+        const nextFuel = list.find((p) => p.type === "fuel");
+        const nextFuelEl = document.getElementById("nextFuelTag");
+        if (nextFuel) {
+          nextFuelEl.textContent = `Próx. Nafta (${nextFuel.brand || "Estación"}): ${fmtComma(nextFuel.distKm, 1)} km`;
+          nextFuelEl.style.color = nextFuel.distKm < 5 ? "var(--accent-amber)" : "var(--accent-emerald)";
+        } else {
+          nextFuelEl.textContent = "Sin estaciones en rango";
+        }
+
+        // Alerta de proximidad (< 5 km estación, < 2 km cruce/PRF/peaje)
+        const nearFuel = list.find((p) => p.type === "fuel" && p.distKm > 0.05 && p.distKm < 5);
+        const nearInfra = list.find(
+          (p) => (p.type === "junction" || p.type === "prf" || p.type === "toll") && p.distKm > 0.05 && p.distKm < 2
+        );
+
+        const proxEl = document.getElementById("proximityBanner");
+        if (nearInfra) {
+          proxEl.classList.add("visible");
+          proxEl.textContent = `🚨 A MENOS DE 2 KM (${fmtComma(nearInfra.distKm, 1)} km): ${nearInfra.name} — ${nearInfra.note}`;
+        } else if (nearFuel) {
+          proxEl.classList.add("visible");
+          proxEl.textContent = `⛽ ESTACIÓN A MENOS DE 5 KM (${fmtComma(nearFuel.distKm, 1)} km): ${nearFuel.name}`;
+        } else {
+          proxEl.classList.remove("visible");
+        }
+
+        // Aplicar filtro
+        let filtered = [];
+        if (runtime.activeFilter === "FUEL") {
+          filtered = list.filter((p) => p.type === "fuel").slice(0, 5);
+        } else if (runtime.activeFilter === "JUNCTION") {
+          filtered = list.filter((p) => p.type === "junction").slice(0, 5);
+        } else if (runtime.activeFilter === "PRF_TOLL") {
+          filtered = list.filter((p) => p.type === "prf" || p.type === "toll").slice(0, 5);
+        } else {
+          const fuels = list.filter((p) => p.type === "fuel").slice(0, 3);
+          const others = list.filter((p) => p.type !== "fuel").slice(0, 3);
+          const map = new Map();
+          [...fuels, ...others].forEach((item) => map.set(item.id, item));
+          filtered = Array.from(map.values()).sort((a, b) => a.distKm - b.distKm).slice(0, 5);
+        }
+
+        const container = document.getElementById("poiListContainer");
+        container.innerHTML = "";
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="poi-card"><div class="poi-info"><div class="poi-name">Sin puntos cercanos en esta categoría</div></div></div>`;
+          return;
+        }
+
+        filtered.forEach((p) => {
+          const isNear =
+            (p.type === "fuel" && p.distKm < 5) ||
+            ((p.type === "junction" || p.type === "prf" || p.type === "toll") && p.distKm < 2);
+
+          let tag = "PUNTO";
+          if (p.isCustom) tag = `⭐ ${p.customTag || "MI PUNTO"}`;
+          else if (p.type === "fuel") tag = `⛽ ${p.brand || "NAFTA"}`;
+          else if (p.type === "junction") tag = "🔀 CRUCE";
+          else if (p.type === "prf") tag = "🛂 PRF / ADUANA";
+          else if (p.type === "toll") tag = "🚧 PEAJE";
+
+          const card = document.createElement("div");
+          card.className = `poi-card type-${p.type}` + (isNear ? " near" : "");
+
+          const infoDiv = document.createElement("div");
+          infoDiv.className = "poi-info";
+          infoDiv.innerHTML = `
+            <div class="poi-meta-row">
+              <span class="poi-badge">${tag}</span>
+              <span style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted);">${p.route || ""} • ${p.locality}</span>
+            </div>
+            <div class="poi-name">${p.name}</div>
+            <div class="poi-note">${p.note}</div>
+          `;
+
+          const distDiv = document.createElement("div");
+          distDiv.className = "poi-dist-col";
+          distDiv.innerHTML = `
+            ${
+              isLocal
+                ? `<span class="bearing-pill" title="Dirección relativa al rumbo de la moto">
+                     <svg width="13" height="13" viewBox="0 0 24 24" style="transform: rotate(${Math.round(p.relAngle)}deg);">
+                       <path d="M12 2L19 20L12 16L5 20L12 2Z" fill="currentColor"/>
+                     </svg>
+                     <span>${p.cardinal}</span>
+                   </span>`
+                : ""
+            }
+            <span class="poi-km-val">a ${fmtComma(p.distKm, 1)} km</span>
+            <span class="micro-label">${isLocal ? "Radar 360°" : "Km " + p.km}</span>
+          `;
+
+          if (p.isCustom) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "hud-sm-btn";
+            delBtn.style.cssText = "min-height: 28px; padding: 2px 7px; font-size: 0.68rem; margin-top: 2px;";
+            delBtn.textContent = "🗑️ Borrar";
+            delBtn.addEventListener("click", () => {
+              appState.customPoints = (appState.customPoints || []).filter((c) => c.id !== p.id);
+              saveState();
+              renderRadarList();
+              showToast("Punto eliminado");
+            });
+            distDiv.appendChild(delBtn);
+          }
+
+          card.appendChild(infoDiv);
+          card.appendChild(distDiv);
+          container.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll(".filter-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          runtime.activeFilter = chip.getAttribute("data-filter");
+          renderRadarList();
+        });
+      });
+
+      /* ----------------------------------------------------------------------
+         9. ESCANEO DE ESTACIONES GPS VÍA OVERPASS API (40 KM)
+         ---------------------------------------------------------------------- */
+      document.getElementById("btnScanOsm").addEventListener("click", async () => {
+        const btn = document.getElementById("btnScanOsm");
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "⏳ Escaneando 40 km...";
+
+        try {
+          const lat = runtime.lat;
+          const lng = runtime.lng;
+          const q = `[out:json][timeout:15];(node["amenity"="fuel"](around:40000,${lat.toFixed(5)},${lng.toFixed(5)});way["amenity"="fuel"](around:40000,${lat.toFixed(5)},${lng.toFixed(5)}););out center tags;`;
+          const url = "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q);
+
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("Overpass HTTP");
+          const data = await res.json();
+          const elements = data.elements || [];
+
+          const known = [...SAN_PEDRO_POIS, ...(appState.osmStations || [])];
+          let added = 0;
+
+          elements.forEach((el) => {
+            const eLat = el.lat || (el.center && el.center.lat);
+            const eLng = el.lon || (el.center && el.center.lon);
+            if (typeof eLat !== "number" || typeof eLng !== "number") return;
+
+            const duplicate = known.some((k) => haversineKm(k.lat, k.lng, eLat, eLng) < 0.35);
+            if (duplicate) return;
+
+            const tags = el.tags || {};
+            const brand = tags.brand || tags.operator || "Estación";
+            const name = tags.name ? `${tags.name} (${brand})` : `Estación ${brand}`;
+            const locality = tags["addr:city"] || "Radio 40 km GPS";
+
+            const st = {
+              id: "osm-" + el.id,
+              name,
+              locality,
+              route: "Escaneo OSM",
+              type: "fuel",
+              brand,
+              lat: eLat,
+              lng: eLng,
+              note: "Estación escaneada vía OpenStreetMap y guardada offline."
+            };
+
+            known.push(st);
+            appState.osmStations.push(st);
+            added++;
+          });
+
+          saveState();
+          renderRadarList();
+          showToast(
+            added > 0
+              ? `✅ ${added} estaciones nuevas guardadas offline`
+              : `✅ Radar actualizado (${elements.length} estaciones verificadas)`
+          );
+        } catch (err) {
+          showToast("⚠️ Sin internet: usando estaciones guardadas offline");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         10. MODAL CARGAR NAFTA (ARS / BRL + BITÁCORA)
+         ---------------------------------------------------------------------- */
+      function updateFxPreview() {
+        const amt = parseFloat(document.getElementById("inputAmountPaid").value) || 0;
+        const rate = parseFloat(document.getElementById("inputFxRate").value) || 215;
+        const preview = document.getElementById("fxPreviewText");
+        if (runtime.refuelCurrency === "ARS") {
+          preview.textContent = `Equivalente aprox.: R$ ${(amt / rate).toFixed(2).replace(".", ",")}`;
+        } else {
+          preview.textContent = `Equivalente aprox.: $${Math.round(amt * rate).toLocaleString("es-AR")} ARS`;
+        }
+      }
+
+      function renderRefuelHistory() {
+        const box = document.getElementById("refuelLogList");
+        box.innerHTML = "";
+        if (!appState.refuelHistory || appState.refuelHistory.length === 0) {
+          box.innerHTML = `<div style="font-size: 0.78rem; color: var(--text-muted);">Sin cargas registradas todavía.</div>`;
+          return;
+        }
+        appState.refuelHistory.slice(0, 8).forEach((item) => {
+          const sym = item.currency === "BRL" ? "R$" : "$";
+          const row = document.createElement("div");
+          row.style.cssText = "background: var(--bg-panel-elevated); border: 1px solid var(--border-panel); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;";
+          row.innerHTML = `
+            <div>
+              <strong>${item.locality}</strong> (Km ${item.km})<br>
+              <span style="color: var(--text-muted);">${item.date} • ${fmtComma(item.kml, 1)} km/L</span>
+            </div>
+            <div class="mono" style="text-align: right; font-weight: 900;">
+              +${fmtComma(item.liters, 1)} L<br>
+              <span style="color: var(--accent-emerald);">${sym} ${item.amount}</span>
+            </div>
+          `;
+          box.appendChild(row);
+        });
+      }
+
+      document.getElementById("btnGloveFuel").addEventListener("click", () => {
+        const missing = Math.max(0.5, appState.tankCapacity - appState.fuelRemaining);
+        document.getElementById("inputLiters").value = missing.toFixed(1);
+        document.getElementById("sinceLastRefuelText").textContent =
+          `Recorrido desde última carga: ${fmtComma(appState.kmSinceRefuel, 1)} km`;
+        updateFxPreview();
+        renderRefuelHistory();
+        openModal("fuelModal");
+      });
+
+      document.querySelectorAll("[data-liters]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("inputLiters").value = parseFloat(btn.getAttribute("data-liters")).toFixed(1);
+        });
+      });
+
+      document.getElementById("btnFullTankPreset").addEventListener("click", () => {
+        const missing = Math.max(1.0, appState.tankCapacity - appState.fuelRemaining);
+        document.getElementById("inputLiters").value = missing.toFixed(1);
+      });
+
+      document.getElementById("btnMinusLiter").addEventListener("click", () => {
+        const inp = document.getElementById("inputLiters");
+        inp.value = Math.max(0.5, (parseFloat(inp.value) || 1) - 0.5).toFixed(1);
+      });
+
+      document.getElementById("btnPlusLiter").addEventListener("click", () => {
+        const inp = document.getElementById("inputLiters");
+        inp.value = Math.min(15, (parseFloat(inp.value) || 1) + 0.5).toFixed(1);
+      });
+
+      document.querySelectorAll(".curr-choice").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".curr-choice").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          runtime.refuelCurrency = btn.getAttribute("data-curr");
+          updateFxPreview();
+        });
+      });
+
+      document.getElementById("inputAmountPaid").addEventListener("input", updateFxPreview);
+      document.getElementById("inputFxRate").addEventListener("input", updateFxPreview);
+
+      document.getElementById("btnSaveRefuel").addEventListener("click", () => {
+        const liters = parseFloat(document.getElementById("inputLiters").value) || 0;
+        const amount = parseFloat(document.getElementById("inputAmountPaid").value) || 0;
+        if (liters <= 0) return;
+
+        if (appState.kmSinceRefuel >= 20 && liters >= 1) {
+          const measured = appState.kmSinceRefuel / liters;
+          if (measured >= 15 && measured <= 40) {
+            appState.avgConsumption = Number(((appState.avgConsumption + measured) / 2).toFixed(1));
+          }
+        }
+
+        appState.fuelRemaining = Math.min(appState.tankCapacity, appState.fuelRemaining + liters);
+        const pos = interpolateRoutePosition(runtime.routeKm);
+
+        appState.refuelHistory.unshift({
+          date: new Date().toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          locality: runtime.source === "GPS" ? "Ubicación GPS" : pos.node.locality,
+          km: Math.round(appState.odoTotal),
+          liters: Number(liters.toFixed(1)),
+          amount: Number(amount.toFixed(2)),
+          currency: runtime.refuelCurrency,
+          kml: appState.avgConsumption
+        });
+
+        appState.kmSinceRefuel = 0;
+        saveState();
+        renderDashboard();
+        closeModal("fuelModal");
+        showToast(`⛽ Carga guardada (+${fmtComma(liters, 1)} L) • Consumo: ${fmtComma(appState.avgConsumption, 1)} km/L`);
+      });
+
+      /* ----------------------------------------------------------------------
+         11. MODAL AGREGAR PUNTO (+ PUNTO) Y MODAL EDITAR ODÓMETRO (✏️)
+         ---------------------------------------------------------------------- */
+      document.getElementById("btnGloveAddPoint").addEventListener("click", () => {
+        document.getElementById("pointCoordsPreview").textContent =
+          `Coordenadas actuales: ${runtime.lat.toFixed(5)}, ${runtime.lng.toFixed(5)}`;
+        document.getElementById("inputPointName").value = "";
+        openModal("pointModal");
+      });
+
+      document.querySelectorAll("#pointTypeSelector [data-ptype]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#pointTypeSelector [data-ptype]").forEach((b) => b.classList.remove("selected-type"));
+          btn.classList.add("selected-type");
+          runtime.selectedPointType = btn.getAttribute("data-ptype");
+        });
+      });
+
+      document.getElementById("btnConfirmPoint").addEventListener("click", () => {
+        const nameInput = document.getElementById("inputPointName").value.trim();
+        const labels = {
+          fuel: { tag: "Estación Propia", def: "Estación Guardada" },
+          junction: { tag: "Mi Punto / Cruce", def: "Punto Guardado" },
+          prf: { tag: "Control / PRF", def: "Control Guardado" },
+          toll: { tag: "Peaje", def: "Peaje Guardado" }
+        };
+        const meta = labels[runtime.selectedPointType] || labels.junction;
+        const finalName = nameInput || `${meta.def} (${new Date().toLocaleDateString("es-AR")})`;
+
+        appState.customPoints.unshift({
+          id: "usr-" + Date.now(),
+          name: finalName,
+          locality: appState.opMode === "LOCAL" ? "Zona San Pedro" : "Corredor Ruta",
+          route: "Punto Propio",
+          type: runtime.selectedPointType,
+          brand: "Mi Punto",
+          isCustom: true,
+          customTag: meta.tag,
+          lat: runtime.lat,
+          lng: runtime.lng,
+          note: `Guardado el ${new Date().toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+        });
+
+        saveState();
+        renderRadarList();
+        closeModal("pointModal");
+        showToast(`📍 "${finalName}" guardado en radar offline`);
+      });
+
+      document.getElementById("btnEditOdo").addEventListener("click", () => {
+        document.getElementById("inputOdoValue").value = appState.odoTotal.toFixed(1);
+        openModal("odoModal");
+      });
+
+      document.getElementById("btnSaveOdo").addEventListener("click", () => {
+        const val = parseFloat(document.getElementById("inputOdoValue").value);
+        if (!isNaN(val) && val >= 0) {
+          appState.odoTotal = val;
+          saveState();
+          renderDashboard();
+          closeModal("odoModal");
+          showToast(`✅ Odómetro actualizado: ${fmtComma(val, 1)} km`);
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         12. MÓDULO 6: CARPETA OFFLINE DE DOCUMENTACIÓN (INDEXEDDB + ZOOM)
+         ---------------------------------------------------------------------- */
+      const DB_NAME = "XRE300_Docs_Vault_DB";
+      const STORE_NAME = "vault_docs";
+
+      function openDocsDatabase() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: "slotId" });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function saveDocBlob(slotId, file) {
+        const db = await openDocsDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put({
+            slotId,
+            fileName: file.name,
+            mimeType: file.type,
+            blob: file,
+            savedAt: new Date().toLocaleDateString("es-AR")
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function loadAllDocs() {
+        const db = await openDocsDatabase();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => {
+            const map = {};
+            (req.result || []).forEach((item) => {
+              map[item.slotId] = item;
+            });
+            resolve(map);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function renderDocsVault() {
+        const container = document.getElementById("docsListContainer");
+        container.innerHTML = "";
+        let docsMap = {};
+        try {
+          docsMap = await loadAllDocs();
+        } catch (e) {
+          docsMap = {};
+        }
+
+        DOC_SLOTS.forEach((slot) => {
+          const record = docsMap[slot.id];
+          const card = document.createElement("div");
+          card.className = "doc-card";
+
+          const head = document.createElement("div");
+          head.className = "doc-card-head";
+          head.innerHTML = `
+            <span class="doc-card-title">${slot.title}</span>
+            <span class="doc-badge ${record ? "saved" : ""}">
+              ${record ? "✅ GUARDADO OFFLINE" : "VACÍO"}
+            </span>
+          `;
+
+          const row = document.createElement("div");
+          row.className = "doc-btn-row";
+
+          const uploadLbl = document.createElement("label");
+          uploadLbl.className = "doc-upload-lbl";
+          uploadLbl.textContent = record ? "🔄 Reemplazar Archivo" : "📁 Cargar Foto / PDF";
+
+          const fileInput = document.createElement("input");
+          fileInput.type = "file";
+          fileInput.accept = "image/*,application/pdf";
+          fileInput.style.display = "none";
+          fileInput.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+              await saveDocBlob(slot.id, f);
+              showToast(`✅ ${slot.title} guardado offline`);
+              renderDocsVault();
+            } catch (err) {
+              showToast("⚠️ Error al guardar documento localmente");
+            }
+          });
+          uploadLbl.appendChild(fileInput);
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "doc-open-btn";
+          openBtn.textContent = "👁️ VER FULLSCREEN";
+          openBtn.disabled = !record;
+          if (record) {
+            openBtn.addEventListener("click", () => openDocViewer(slot.title, record));
+          }
+
+          row.appendChild(uploadLbl);
+          row.appendChild(openBtn);
+          card.appendChild(head);
+          card.appendChild(row);
+          container.appendChild(card);
+        });
+      }
+
+      function openDocViewer(title, record) {
+        if (runtime.viewerBlobUrl) {
+          URL.revokeObjectURL(runtime.viewerBlobUrl);
+          runtime.viewerBlobUrl = null;
+        }
+        const blobUrl = URL.createObjectURL(record.blob);
+        runtime.viewerBlobUrl = blobUrl;
+        runtime.viewerZoom = 1;
+
+        document.getElementById("viewerTitleText").textContent = title;
+        const canvas = document.getElementById("viewerCanvas");
+        canvas.innerHTML = "";
+
+        if (record.mimeType === "application/pdf" || record.fileName.toLowerCase().endsWith(".pdf")) {
+          const iframe = document.createElement("iframe");
+          iframe.src = blobUrl;
+          canvas.appendChild(iframe);
+        } else {
+          const img = document.createElement("img");
+          img.id = "viewerZoomImage";
+          img.src = blobUrl;
+          img.alt = title;
+          canvas.appendChild(img);
+        }
+
+        document.getElementById("docViewerOverlay").classList.add("open");
+      }
+
+      function updateViewerZoom() {
+        const img = document.getElementById("viewerZoomImage");
+        if (img) img.style.transform = `scale(${runtime.viewerZoom.toFixed(2)})`;
+      }
+
+      document.getElementById("btnViewerZoomIn").addEventListener("click", () => {
+        runtime.viewerZoom = Math.min(3.5, runtime.viewerZoom + 0.35);
+        updateViewerZoom();
+      });
+
+      document.getElementById("btnViewerZoomOut").addEventListener("click", () => {
+        runtime.viewerZoom = Math.max(0.6, runtime.viewerZoom - 0.35);
+        updateViewerZoom();
+      });
+
+      document.getElementById("btnViewerZoomReset").addEventListener("click", () => {
+        runtime.viewerZoom = 1;
+        updateViewerZoom();
+      });
+
+      document.getElementById("btnViewerClose").addEventListener("click", () => {
+        document.getElementById("docViewerOverlay").classList.remove("open");
+        if (runtime.viewerBlobUrl) {
+          URL.revokeObjectURL(runtime.viewerBlobUrl);
+          runtime.viewerBlobUrl = null;
+        }
+      });
+
+      document.getElementById("btnGloveDocs").addEventListener("click", () => {
+        renderDocsVault();
+        openModal("docsModal");
+      });
+
+      /* ----------------------------------------------------------------------
+         13. INICIALIZACIÓN AL CARGAR LA APLICACIÓN
+         ---------------------------------------------------------------------- */
+      window.addEventListener("DOMContentLoaded", () => {
+        applyTheme(appState.theme);
+        initFuelSegments();
+        updateOpModeUI();
+        if (appState.cachedWeather) {
+          renderWeatherUI(true);
+        }
+        fetchWeatherAndRadar(true);
+      });
+    })();
+  </script>
+
+  <!-- Registro de Service Worker para funcionamiento 100% offline en GitHub Pages -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
